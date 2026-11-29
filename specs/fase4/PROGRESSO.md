@@ -142,6 +142,24 @@ Legenda: ✅ concluída e testada · 🟡 parte do OS concluída, falta outro se
   nó (`kubectl top`), `set-aws-session-secrets.sh` listar os 6 repositórios (hoje 4; enquanto isso use o `gh secret set --org ...
   --repos` com os 6), runbook da Fase 4.
 
+### Sessão 14 (2026-11-29) — infra de hml aplicada, OS/Execution/Billing no ar; falta gateway e validação
+
+- **Feito em hml:** `infra-k8s#15` e `infra-database#6` mergeados e aplicados; Sonar (`quality`) verde em PR nos 3 serviços
+  (`#47`, `billing#8`, `execution#3`) e `quality` sem esperar o gate no push em `homolog` (`#48`, `billing#9`, `execution#4`: o plano
+  gratuito do SonarCloud só expõe o gate para `main` e PR); deploys do OS, Execution e Billing concluídos.
+- **Lições:** (1) o job `image` dos deploys não declara `environment:` e lê secrets de **organização**: `AWS_*` precisam estar nos dois
+  níveis (`scripts/aws-secrets.ps1` grava ambos); (2) os secrets do app em `homologacao` (`DB_*`, `LAMBDA_RO_PASSWORD`, seed,
+  `JWT_PRIVATE_KEY_PEM`) não existiam — `scripts/app-secrets-hml.ps1`; (3) `DB_PASSWORD` precisa ser **igual** no `infra-database`, no
+  Billing e no app (16+ caracteres, sem `/ @ " espaço`; `scripts/db-password-hml.ps1` grava nos 3) e trocar o secret só vale depois de
+  rodar o workflow Terraform do `infra-database` (a senha do RDS só muda no `apply`); (4) Billing/Execution não têm `deploy.yml` na
+  `main`, então não há botão *Run workflow*: `gh workflow run deploy.yml --ref homolog --repo ...`; (5) túnel SSM do deploy às vezes não
+  responde em 60 s: `gh run rerun --failed`.
+- **Pendente:** `billing#10` (smoke test chamava `/admin/payments`, rota inexistente → 404) — o usuário mergeia; `auth-lambda#20`
+  (rotas do gateway) e `stripe-webhook-url.yml` não foram aplicados; **validação da spec 12 §8 não feita** (filas/DLQ, IMDS, Saga E2E,
+  throttling, 403 no EIP). Ambiente de hml destruído ao fim da sessão (confirmar a varredura de órfãos).
+- **Próxima sessão:** renovar `AWS_*` (`scripts/aws-secrets.ps1`; os demais secrets permanecem), aplicar `infra-k8s` → `infra-database`
+  (hml), deploys, `auth-lambda#20`, `stripe-webhook-url.yml` e validar.
+
 ### Primeira coisa da próxima sessão (criar os recursos na AWS e validar)
 
 1. Usuário: abrir o lab e gravar os `AWS_*` (comando com os 6 repositórios, lendo de `~/.aws`).
