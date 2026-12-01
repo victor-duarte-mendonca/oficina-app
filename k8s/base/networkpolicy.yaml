@@ -46,3 +46,23 @@ spec:
         # implemente a política, a telemetria simplesmente não sairia do pod.
         - protocol: TCP
           port: 443
+    # IMDS (credenciais do LabRole) para o SQS da Saga (Fase 4). Só este pod de serviço alcança o IMDS;
+    # o hop_limit=2 da EC2 deixaria qualquer pod chegar lá, então o default-deny-egress abaixo fecha o resto.
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# Pods sem NetworkPolicy própria (ex.: um pod avulso criado por engano ou por um invasor) ficam sem
+# egress algum, inclusive para o IMDS. As policies por serviço liberam o necessário (regras são aditivas).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: oficina
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
