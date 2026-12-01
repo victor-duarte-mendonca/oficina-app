@@ -184,6 +184,18 @@ Legenda: ✅ concluída e testada · 🟡 parte do OS concluída, falta outro se
   6. Validar a spec 12 §8 e, só no fim, `destroy` (auth-lambda → infra-database → infra-k8s) e varredura de órfãos.
   Tempo do Lab: ~78 min estimados para subir + validar + destruir; começar o `destroy` com 30 min sobrando.
 
+### Sessao 15 (2026-12-01) - hml validado ponta a ponta (Saga com a Stripe real)
+
+- **Feito:** `infra-k8s` -> `infra-database` -> deploys OS/Billing/Execution -> `auth-lambda` aplicados em hml; webhook da Stripe apontado ao gateway
+  (reexecutar o deploy do Billing depois do gateway existir, pois `stripe-webhook-url.yml` nao aparece fora da `main`). Saga ligada (`APP_SAGA_ENABLED=true`).
+- **E2E `scripts/e2e-saga-hml.ps1` passou:** login -> OS -> orcamento (Billing) -> aprovacao -> Pix real -> webhook pelo gateway -> Execution -> `COMPLETED` -> historico.
+- **Spec 12 §8:** memoria do no 58% (42% livre); mensagem invalida cai na DLQ (billing e execution, 5 tentativas); throttling 429 no smoke do gateway;
+  pod avulso sem egress/IMDS **depois de ~20 s** (kube-router leva alguns segundos para aplicar a policy a pod novo: janela documentada).
+- **Achados corrigidos (`#51`):** NetworkPolicy do OS sem egress ao IMDS (SQS da Saga falhava com `Unable to load credentials`) e falta de `default-deny-egress` em `oficina`.
+- **Achados em aberto:** (1) o deploy do OS atualiza o Secret mas nao reinicia o pod (`kubectl rollout restart` manual para ligar a Saga); (2) 403 com JWT sem
+  `X-Gateway-Key` direto no EIP nao testado (SG liberava so o `ALLOWED_CIDR` antigo); anonimo = 401 (ADR 0007); (3) pods no namespace `default` alcancam o IMDS.
+- **Proxima sessao:** promover `homolog` -> `main` nos 3 servicos, subir hml para o video (semana de 2026-12-07), documentacao e PDF; prazo 2027-01-19 (individual).
+
 ### Primeira coisa da próxima sessão (criar os recursos na AWS e validar)
 
 1. Usuário: abrir o lab e gravar os `AWS_*` (comando com os 6 repositórios, lendo de `~/.aws`).
@@ -246,3 +258,4 @@ Academy (S3), chave/endpoint de `prod`, specs 10–12.
 | 12i | 2026-11-26 | Lições da troca para a Stripe documentadas (tabela de desafios acima); `CLAUDE.md` do workspace atualizado |
 | 13 | 2026-11-27 | Stripe fechada (SSM, endpoints com versão fixada, `Stripe-Version`); spec 11 (deploys Billing/Execution, interruptor da Saga no OS, READMEs); spec 12 escrita em PR (ECR, SQS, RDS Billing, DynamoDB, rotas do gateway, hml em t3.medium), sem apply; org SonarCloud `victor-duarte-mendonca` |
 | 14 | 2026-11-29 | hml subiu inteira e foi destruída (infra, OS/Billing/Execution, gateway); Sonar verde e sem esperar o gate em `homolog`; scripts de secrets; falta validar a spec 12 §8 |
+| 15 | 2026-12-01 | hml validado ponta a ponta (E2E da Saga com Stripe real), spec 12 §8 quase toda, NetworkPolicy do OS (#51), `scripts/e2e-saga-hml.ps1` |
