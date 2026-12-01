@@ -142,7 +142,12 @@ Legenda: ✅ concluída e testada · 🟡 parte do OS concluída, falta outro se
   nó (`kubectl top`), `set-aws-session-secrets.sh` listar os 6 repositórios (hoje 4; enquanto isso use o `gh secret set --org ...
   --repos` com os 6), runbook da Fase 4.
 
-### Sessão 14 (2026-11-29) — infra de hml aplicada, OS/Execution/Billing no ar; falta gateway e validação
+### Sessão 14 (2026-11-29) — hml subiu inteira (infra, 3 serviços, gateway) e foi destruída; falta a VALIDAÇÃO da spec 12 §8
+
+> **Atualização de fim de sessão:** o `auth-lambda#20` (rotas do gateway) foi mergeado e aplicado; o `billing#10` (smoke test) foi
+> mergeado e o deploy do Billing passou até o passo do webhook; o `destroy` foi feito nos 3 repositórios e a varredura de órfãos
+> voltou vazia (só ficaram os 4 parâmetros `/oficina/{hml,prod}/stripe_*` do SSM, de propósito, e o bucket do state). O texto de
+> "Pendente" abaixo reflete o meio da sessão; o que realmente falta é a validação e o que está em "Próxima sessão".
 
 - **Feito em hml:** `infra-k8s#15` e `infra-database#6` mergeados e aplicados; Sonar (`quality`) verde em PR nos 3 serviços
   (`#47`, `billing#8`, `execution#3`) e `quality` sem esperar o gate no push em `homolog` (`#48`, `billing#9`, `execution#4`: o plano
@@ -157,8 +162,27 @@ Legenda: ✅ concluída e testada · 🟡 parte do OS concluída, falta outro se
 - **Pendente:** `billing#10` (smoke test chamava `/admin/payments`, rota inexistente → 404) — o usuário mergeia; `auth-lambda#20`
   (rotas do gateway) e `stripe-webhook-url.yml` não foram aplicados; **validação da spec 12 §8 não feita** (filas/DLQ, IMDS, Saga E2E,
   throttling, 403 no EIP). Ambiente de hml destruído ao fim da sessão (confirmar a varredura de órfãos).
-- **Próxima sessão:** renovar `AWS_*` (`scripts/aws-secrets.ps1`; os demais secrets permanecem), aplicar `infra-k8s` → `infra-database`
-  (hml), deploys, `auth-lambda#20`, `stripe-webhook-url.yml` e validar.
+- **Lições extras (gateway):** o deploy do `auth-lambda` em hml exige `LAMBDA_RO_PASSWORD` (igual ao do app), `JWT_PRIVATE_KEY_PEM` (a
+  mesma chave do app) e `APP_GATEWAY_KEY` (o mesmo valor do app, header `X-Gateway-Key`); em hml o app subiu **sem** `APP_GATEWAY_KEY`
+  (filtro desligado), então hml/prod ficam coerentes só se os 4 repositórios receberem o mesmo valor — `scripts/gateway-secrets-hml.ps1`
+  (aleatório, igual em auth-lambda/app/billing/execution + a chave JWT no auth-lambda) e **um novo deploy** de OS/Billing/Execution.
+  `stripe-webhook-url.yml` só tem `workflow_dispatch` e nunca rodou, então o `gh workflow run` dá 404 ("not found on the default
+  branch"): o passo final do **deploy do Billing** já aponta o webhook ao gateway, e a URL muda a cada sessão do Academy.
+  `quality` pode falhar com HTTP 429 do Maven Central: `gh run rerun --failed`.
+- **Pendente (nada disso foi feito na AWS):** validação da spec 12 §8 (memória do nó, mensagem atravessando cada fila e DLQ, pod com
+  `SendMessage` e pod avulso sem IMDS, **Saga E2E com a Stripe real** com `APP_SAGA_ENABLED=true`, throttling, 403 direto no EIP).
+  Fora da AWS: marcar `quality` como check obrigatório nos 3 ruleset, Quality Gate customizado (spec 10 §3), revisar achados do Sonar
+  (`infra-k8s` E, `infra-database` C), badges e `docs/qualidade.md`; D1 (prazo/grupo) e D3 (RDS do Billing) abertas.
+- **Próxima sessão (ordem, ~25 min para subir):**
+  1. Usuário: `scripts/aws-secrets.ps1` (só os `AWS_*` expiram; `DB_*`, seed, `JWT_PRIVATE_KEY_PEM`, `LAMBDA_RO_PASSWORD` e `APP_GATEWAY_KEY`
+     permanecem; se rodar `db-password-hml.ps1` de novo, **reaplicar o `infra-database`** antes de qualquer deploy).
+  2. Subir `infra-k8s` e depois `infra-database` (*Run workflow* `homolog`, workspace `hml`, `confirm` vazio); esperar cada `apply`.
+  3. `scripts/gateway-secrets-hml.ps1` **antes** dos deploys (liga o filtro do gateway nos serviços).
+  4. Deploys na ordem: OS (`oficina-app`, botão) → Billing e Execution (`gh workflow run deploy.yml --ref homolog --repo ...`, em paralelo).
+  5. `auth-lambda` (*Run workflow* `homolog`); o webhook da Stripe é apontado pelo deploy do Billing (ou o `stripe-webhook-url.yml`
+     depois de registrado).
+  6. Validar a spec 12 §8 e, só no fim, `destroy` (auth-lambda → infra-database → infra-k8s) e varredura de órfãos.
+  Tempo do Lab: ~78 min estimados para subir + validar + destruir; começar o `destroy` com 30 min sobrando.
 
 ### Primeira coisa da próxima sessão (criar os recursos na AWS e validar)
 
@@ -221,3 +245,4 @@ Academy (S3), chave/endpoint de `prod`, specs 10–12.
 
 | 12i | 2026-11-26 | Lições da troca para a Stripe documentadas (tabela de desafios acima); `CLAUDE.md` do workspace atualizado |
 | 13 | 2026-11-27 | Stripe fechada (SSM, endpoints com versão fixada, `Stripe-Version`); spec 11 (deploys Billing/Execution, interruptor da Saga no OS, READMEs); spec 12 escrita em PR (ECR, SQS, RDS Billing, DynamoDB, rotas do gateway, hml em t3.medium), sem apply; org SonarCloud `victor-duarte-mendonca` |
+| 14 | 2026-11-29 | hml subiu inteira e foi destruída (infra, OS/Billing/Execution, gateway); Sonar verde e sem esperar o gate em `homolog`; scripts de secrets; falta validar a spec 12 §8 |
