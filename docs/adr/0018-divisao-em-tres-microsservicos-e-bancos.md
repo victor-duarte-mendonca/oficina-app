@@ -1,6 +1,6 @@
 # ADR 0018 — Divisão em três microsserviços, com PostgreSQL e DynamoDB
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Origem:** [`specs/fase4/00-visao-geral.md`](../../specs/fase4/00-visao-geral.md) §2 (R1, R2, R5)
 
 ## Contexto

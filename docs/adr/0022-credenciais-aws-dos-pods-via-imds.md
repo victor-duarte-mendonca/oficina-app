@@ -1,6 +1,6 @@
 # ADR 0022 — Credenciais AWS dos pods via IMDS restrito por NetworkPolicy
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Origem:** [`specs/fase4/12-infra-k8s-mensageria.md`](../../specs/fase4/12-infra-k8s-mensageria.md) §6
 
 ## Contexto

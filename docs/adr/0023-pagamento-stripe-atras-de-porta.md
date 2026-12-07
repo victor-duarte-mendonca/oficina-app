@@ -1,6 +1,6 @@
 # ADR 0023 — Stripe (Pix, modo de teste) atrás da porta `PaymentGateway`
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Substitui:** [ADR 0021](0021-pagamento-mercado-pago-atras-de-porta.md) (Mercado Pago)
 - **Origem:** [`specs/fase4/05-billing-service-mercado-pago.md`](../../specs/fase4/05-billing-service-mercado-pago.md) §4
 

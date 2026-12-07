@@ -259,3 +259,12 @@ Academy (S3), chave/endpoint de `prod`, specs 10–12.
 | 13 | 2026-11-27 | Stripe fechada (SSM, endpoints com versão fixada, `Stripe-Version`); spec 11 (deploys Billing/Execution, interruptor da Saga no OS, READMEs); spec 12 escrita em PR (ECR, SQS, RDS Billing, DynamoDB, rotas do gateway, hml em t3.medium), sem apply; org SonarCloud `victor-duarte-mendonca` |
 | 14 | 2026-11-29 | hml subiu inteira e foi destruída (infra, OS/Billing/Execution, gateway); Sonar verde e sem esperar o gate em `homolog`; scripts de secrets; falta validar a spec 12 §8 |
 | 15 | 2026-12-01 | hml validado ponta a ponta (E2E da Saga com Stripe real), spec 12 §8 quase toda, NetworkPolicy do OS (#51), `scripts/e2e-saga-hml.ps1` |
+
+### Sessao 16 (2026-12-07) - observabilidade, documentacao e Sonar (sem AWS)
+
+- PRs abertos para `homolog`: app #53 (trace no consumo + OTLP 4317), #54 (docs, OpenAPI, Postman, ADRs), #55 (hash fixo);
+  billing #11, #12, #13; execution #5, #6; infra-k8s #16 (alertas, dashboard, alarmes DLQ, metricas em hml).
+- **Achado:** a NetworkPolicy dos 3 servicos bloqueava o OTLP (4317) e Billing/Execution nao recebiam a licenca do New Relic.
+- **Usuario:** secret `NEW_RELIC_LICENSE_KEY` em billing e execution; `soat-architecture` nos 2 repositorios novos.
+- **Falta:** validar na AWS (traces, NRQL, alertas, colecao Postman), promover `homolog` -> `main`, roteiro do video e texto do PDF.
+- Cortado (spec 00 secao 8): dashboards extras, gauges de outbox/saga travada; ArchUnit nao feito.

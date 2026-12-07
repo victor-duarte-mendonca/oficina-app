@@ -1,6 +1,6 @@
 # ADR 0019 — Saga orquestrada, com orquestrador no OS Service
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Origem:** [`specs/fase4/00-visao-geral.md`](../../specs/fase4/00-visao-geral.md) §3 (R6, R7)
 
 ## Contexto
