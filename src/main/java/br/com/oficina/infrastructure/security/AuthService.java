@@ -12,6 +12,7 @@ import org.jboss.logging.Logger;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @ApplicationScoped
 public class AuthService {
@@ -19,8 +20,7 @@ public class AuthService {
     private static final Logger LOG = Logger.getLogger(AuthService.class);
     private static final String INVALID_CREDENTIALS = "Credenciais inválidas";
     // Hash dummy para comparação em tempo constante quando o usuário não existe
-    private static final String DUMMY_HASH =
-        "$2a$10$7EqJtq98hPqEX7fNZaFWoO9vQKPdN0nW1c6jE8fXE9rH3gYxQ3s2u";
+    private static final String DUMMY_HASH = BcryptUtil.bcryptHash(UUID.randomUUID().toString());
 
     AppUserRepository userRepository;
 
