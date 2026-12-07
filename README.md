@@ -1,5 +1,7 @@
 # Oficina Mecânica - Sistema Integrado MVP
 
+[![alert_status](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-app) [![coverage](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-app&metric=coverage)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-app)
+
 > Tech Challenge Fase 1 — FIAP Pós-Graduação SOAT  
 > Back-end em Java 21 + Quarkus 3.15 + PostgreSQL
 
@@ -12,6 +14,36 @@ Sistema integrado de atendimento e execução de serviços para oficina mecânic
 - Acompanhamento público de OS pelo cliente
 - Controle de estoque de peças e insumos
 - Autenticação JWT para APIs administrativas
+
+## Fase 4 — microsserviços e Saga
+
+Este repositório é o **OS Service**. Os outros dois são o
+[Billing](https://github.com/victor-duarte-mendonca/oficina-billing-service) e o
+[Execution](https://github.com/victor-duarte-mendonca/oficina-execution-service).
+Diagramas e bancos: [`docs/arquitetura-fase4.md`](docs/arquitetura-fase4.md). API: [`docs/api/`](docs/api) e
+[`postman/Oficina-Fase4-Fluxo-OS`](postman/Oficina-Fase4-Fluxo-OS.postman_collection.json).
+
+### Saga Pattern: orquestrada
+
+O orquestrador fica no OS Service, dono da ordem de serviço: cada passo da Saga é uma transição desse agregado, então o
+estado da Saga e o da OS mudam no mesmo banco e na mesma transação. A coreografia espalharia as etapas e as
+compensações pelos três serviços, o que dificulta depurar, testar e demonstrar o fluxo. Custo aceito: o OS conhece os
+comandos dos participantes e é um ponto central, mitigado por estado persistido, retomada por timeout e DLQ.
+
+| Falha | Compensação |
+|---|---|
+| orçamento não gerado | OS volta ao diagnóstico |
+| orçamento recusado ou expirado | anula o orçamento, devolve o estoque, cancela a OS |
+| Pix recusado ou expirado | até 2 novas tentativas; depois anula e cancela |
+| falha na execução ou cancelamento manual após o pagamento | estorna, anula, devolve o estoque, cancela |
+| estorno recusado | `COMPENSATION_PENDING`: alerta e `POST /admin/sagas/{id}/retry-compensation` |
+
+A Saga é ligada por `APP_SAGA_ENABLED=true`.
+
+### Cobertura
+
+`mvn verify` reprova abaixo de 80% de linhas e 70% de ramos. Medição local de 2026-12-07: **94,1% de linhas e
+79,7% de ramos**. O SonarCloud roda no CI (job `quality`).
 
 ## Requisitos
 
@@ -208,6 +240,28 @@ mvn test
 
 # Relatório de cobertura em: target/site/jacoco/index.html
 ```
+
+Os testes de integração usam PostgreSQL 16 e LocalStack (SQS) via Testcontainers: o Docker precisa estar
+rodando. O `mvn verify` reprova se a cobertura do módulo ficar abaixo de 80% das linhas ou 70% dos ramos, ou
+se um pacote crítico (domínio, Saga, aplicação, segurança) ficar abaixo de 80%.
+
+### BDD — ciclo da OS na Saga (Fase 4)
+
+Os cenários de negócio da Saga estão em Gherkin, em português, em
+[`src/test/resources/features/saga/`](src/test/resources/features/saga/ciclo-da-ordem-de-servico.feature):
+fluxo completo (S1), orçamento recusado (S2), Pix recusado em todas as tentativas (S5), falha na execução
+com estorno (S6) e estorno recusado com intervenção da oficina (S7). O Cucumber roda dentro de um
+`@QuarkusTest` com a aplicação e o PostgreSQL reais; Billing e Execution são simulados pelos passos, que
+leem os comandos publicados pelo OS e respondem conforme os [contratos de mensagens](contracts/).
+
+```bash
+# Somente os cenários BDD
+mvn test -Dtest=SagaBddTest
+
+# Relatório: target/cucumber-reports/saga.html
+```
+
+Cenário com passo indefinido, pendente ou falho reprova o build.
 
 ## Estrutura do Projeto
 

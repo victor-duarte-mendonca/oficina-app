@@ -16,7 +16,7 @@ A numeração é sequencial e imutável: um ADR superado é marcado `Superseded 
 | [0005](0005-lambda-na-vpc-somente-leitura.md) | Lambda dentro da VPC com acesso somente-leitura ao banco | Aceito |
 | [0006](0006-emissor-unico-de-jwt.md) | Emissor único de JWT: mesmo par de chaves para aplicação e Lambda | Aceito |
 | [0007](0007-autorizacao-em-duas-camadas.md) | Autorização em duas camadas (Lambda authorizer + RBAC na aplicação) | Aceito |
-| [0008](0008-comunicacao-sincrona-rest.md) | Comunicação síncrona REST; sem mensageria nesta fase | Aceito |
+| [0008](0008-comunicacao-sincrona-rest.md) | Comunicação síncrona REST; sem mensageria nesta fase | Substituído em parte (0020) |
 | [0009](0009-hpa-somente-cpu.md) | HPA por CPU apenas, sem métrica de memória | Aceito |
 | [0010](0010-observabilidade-otlp-new-relic.md) | Observabilidade por OTLP com New Relic como backend intercambiável | Aceito |
 | [0011](0011-contrato-por-ssm.md) | Contrato entre repositórios por SSM Parameter Store | Aceito |
@@ -26,5 +26,11 @@ A numeração é sequencial e imutável: um ADR superado é marcado `Superseded 
 | [0015](0015-homologacao-como-stack-separada.md) | Homologação como stack separada por workspace, subindo sob demanda | Aceito |
 | [0016](0016-java-21-snapstart.md) | Java 21 + SnapStart como runtime da Function Serverless | Aceito |
 | [0017](0017-repositorios-publicos.md) | Repositórios públicos sob organização GitHub gratuita | Aceito |
+| [0018](0018-divisao-em-tres-microsservicos-e-bancos.md) | Divisão em três microsserviços, com PostgreSQL e DynamoDB | Aceito |
+| [0019](0019-saga-orquestrada-no-os-service.md) | Saga orquestrada, com orquestrador no OS Service | Aceito |
+| [0020](0020-mensageria-sqs-fifo.md) | Mensageria assíncrona com SQS FIFO e DLQ | Aceito |
+| [0021](0021-pagamento-mercado-pago-atras-de-porta.md) | Mercado Pago atrás de uma porta `PaymentGateway` | Substituído (0023) |
+| [0022](0022-credenciais-aws-dos-pods-via-imds.md) | Credenciais AWS dos pods via IMDS restrito por NetworkPolicy | Aceito |
+| [0023](0023-pagamento-stripe-atras-de-porta.md) | Stripe (Pix, modo de teste) atrás da porta `PaymentGateway` | Aceito |
 
 RFCs (problema, espaço de soluções e recomendação): [`../rfc/`](../rfc/). Diagramas: [`../arquitetura.md`](../arquitetura.md).

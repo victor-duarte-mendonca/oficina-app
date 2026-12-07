@@ -1,6 +1,6 @@
 # ADR 0008 — Comunicação síncrona REST; sem mensageria nesta fase
 
-- **Status:** Aceito
+- **Status:** Substituído em parte pelo [ADR 0020](0020-mensageria-sqs-fifo.md) (Fase 4)
 - **Origem:** [`specs/00-visao-geral.md`](../../specs/00-visao-geral.md) §3 e §7 (escolha do padrão de comunicação)
 
 ## Contexto

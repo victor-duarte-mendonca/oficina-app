@@ -4,10 +4,8 @@
 # usando a identidade de rede do node. Aqui o tráfego de entrada fica restrito ao
 # ingress controller, e a saída ao DNS, ao PostgreSQL e ao SMTP.
 #
-# Requer um CNI que implemente NetworkPolicy. O flannel padrão do k3s NÃO
-# implementa — para valer, subir o k3s com `--flannel-backend=none` + Calico, ou
-# usar um cluster gerenciado (EKS com Calico/Cilium). Fica versionado porque é o
-# estado desejado e portável; num k3s padrão é inerte, não quebra nada.
+# O k3s embute o controlador de NetworkPolicy (kube-router): a política vale de fato. Por isso o
+# namespace newrelic precisa estar liberado para o prometheus-agent coletar /q/metrics.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -25,6 +23,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kube-system
+        # Prometheus agent do New Relic (namespace newrelic): coleta /q/metrics.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: newrelic
       ports:
         - protocol: TCP
           port: 8080
@@ -44,3 +46,26 @@ spec:
         # implemente a política, a telemetria simplesmente não sairia do pod.
         - protocol: TCP
           port: 443
+        # OTLP/gRPC para o New Relic
+        - protocol: TCP
+          port: 4317
+    # IMDS (credenciais do LabRole) para o SQS da Saga (Fase 4). Só este pod de serviço alcança o IMDS;
+    # o hop_limit=2 da EC2 deixaria qualquer pod chegar lá, então o default-deny-egress abaixo fecha o resto.
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# Pods sem NetworkPolicy própria (ex.: um pod avulso criado por engano ou por um invasor) ficam sem
+# egress algum, inclusive para o IMDS. As policies por serviço liberam o necessário (regras são aditivas).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: oficina
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
