@@ -60,6 +60,12 @@ class SagaReplyConsumerTest {
     }
 
     @Test
+    void jsonNullMessage_shouldBeRejectedAsInvalid() {
+        org.junit.jupiter.api.Assertions.assertThrows(br.com.oficina.application.messaging.InvalidMessageException.class,
+            () -> new MessageEnvelopeCodec(new ObjectMapper()).decode("null"));
+    }
+
+    @Test
     void malformedMessage_shouldNotBeAcknowledged() {
         ReceivedMessage received = new ReceivedMessage("{\"type\": 1", "r-2", 3);
         when(transport.receive()).thenReturn(List.of(received));
