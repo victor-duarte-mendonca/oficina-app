@@ -350,7 +350,7 @@
           }
         },
         {
-          "name": "1. Aguardar tarefa na Execução",
+          "name": "1. Aguardar reparo na fila de execução",
           "event": [
             {
               "listen": "test",
@@ -359,9 +359,9 @@
                 "exec": [
                   "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
                   "const tries = Number(pm.collectionVariables.get('tries') || 0);",
-                  "const ok = pm.response.code === 200 && (true);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'AWAITING_EXECUTION');",
                   "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
-                  "else { pm.collectionVariables.unset('tries'); pm.test('Tarefa recebida', () => pm.expect(ok).to.be.true); }"
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em AWAITING_EXECUTION', () => pm.expect(ok).to.be.true); }"
                 ]
               }
             }
@@ -369,7 +369,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}"
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
           }
         },
         {
@@ -1027,7 +1027,7 @@
           }
         },
         {
-          "name": "3. Aguardar tarefa na Execução",
+          "name": "3. Aguardar reparo na fila de execução",
           "event": [
             {
               "listen": "test",
@@ -1036,9 +1036,9 @@
                 "exec": [
                   "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
                   "const tries = Number(pm.collectionVariables.get('tries') || 0);",
-                  "const ok = pm.response.code === 200 && (true);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'AWAITING_EXECUTION');",
                   "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
-                  "else { pm.collectionVariables.unset('tries'); pm.test('Tarefa recebida', () => pm.expect(ok).to.be.true); }"
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em AWAITING_EXECUTION', () => pm.expect(ok).to.be.true); }"
                 ]
               }
             }
@@ -1046,7 +1046,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}"
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
           }
         },
         {
