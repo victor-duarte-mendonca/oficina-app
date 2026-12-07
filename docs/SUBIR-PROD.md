@@ -2,7 +2,7 @@
 
 Cada passo espera o anterior terminar. Os workflows de produção pedem a sua aprovação.
 
-## Uma vez só (secrets)
+## Uma vez só (secrets, já gravados em 2026-12-07)
 
 Licença do New Relic (o comando pede o valor sem exibir), em `oficina-billing-service` e `oficina-execution-service`:
 
