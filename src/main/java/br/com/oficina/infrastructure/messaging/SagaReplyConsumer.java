@@ -20,11 +20,14 @@ public class SagaReplyConsumer {
     private final MessageTransport transport;
     private final MessageEnvelopeCodec codec;
     private final HandleSagaMessageUseCase handler;
+    private final MessageTracing tracing;
 
-    public SagaReplyConsumer(MessageTransport transport, MessageEnvelopeCodec codec, HandleSagaMessageUseCase handler) {
+    public SagaReplyConsumer(MessageTransport transport, MessageEnvelopeCodec codec, HandleSagaMessageUseCase handler,
+                             MessageTracing tracing) {
         this.transport = transport;
         this.codec = codec;
         this.handler = handler;
+        this.tracing = tracing;
     }
 
     /** @return quantas mensagens foram confirmadas */
@@ -40,12 +43,14 @@ public class SagaReplyConsumer {
 
     boolean process(ReceivedMessage received) {
         try {
-            InboundMessage message = codec.decode(received.body());
-            RequestContext.putCorrelationId(message.correlationId());
-            HandleSagaMessageUseCase.Result result = handler.handle(message);
-            transport.acknowledge(received);
-            LOG.debugf("Mensagem %s (%s): %s", message.messageId(), message.type(), result);
-            return true;
+            return tracing.process("os-replies", received.body(), () -> {
+                InboundMessage message = codec.decode(received.body());
+                RequestContext.putCorrelationId(message.correlationId());
+                HandleSagaMessageUseCase.Result result = handler.handle(message);
+                transport.acknowledge(received);
+                LOG.debugf("Mensagem %s (%s): %s", message.messageId(), message.type(), result);
+                return true;
+            });
         } catch (RuntimeException e) {
             LOG.errorf(e, "Falha ao processar mensagem (entrega %d); ela voltará à fila", received.receiveCount());
             return false;
