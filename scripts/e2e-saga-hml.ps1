@@ -7,7 +7,7 @@
   A senha do admin e pedida em prompt oculto; nada de segredo e impresso.
   Uso: powershell -ExecutionPolicy Bypass -File oficina-app\scripts\e2e-saga-hml.ps1 [-AdminUser admin]
 #>
-param([string]$AdminUser = "admin", [int]$TimeoutSec = 180)
+param([string]$AdminUser = "admin", [int]$TimeoutSec = 180, [ValidateSet("hml","prod")][string]$Ambiente = "hml")
 
 $ErrorActionPreference = "Continue"
 $env:AWS_DEFAULT_REGION = "us-east-1"
@@ -58,10 +58,10 @@ function New-Cpf {
 }
 
 try {
-    $script:Api = ((aws ssm get-parameter --name /oficina/hml/api_gateway_url --query Parameter.Value --output text) | Out-String).Trim().TrimEnd("/")
+    $script:Api = ((aws ssm get-parameter --name "/oficina/$Ambiente/api_gateway_url" --query Parameter.Value --output text) | Out-String).Trim().TrimEnd("/")
     Step "URL do gateway lida do SSM" ($script:Api -like "https://*") $script:Api
 
-    $sec = Read-Host "Senha do admin de hml (oculta)" -AsSecureString
+    $sec = Read-Host "Senha do admin de $Ambiente (oculta)" -AsSecureString
     $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
     $login = Call "POST" "/auth/login" @{ username = $AdminUser; password = $plain }
