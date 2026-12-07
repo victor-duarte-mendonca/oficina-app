@@ -27,6 +27,8 @@ tags:
   description: Gestão completa de Ordens de Serviço
 - name: Peças e Insumos
   description: Gestão de peças e insumos com controle de estoque
+- name: Saga
+  description: Acompanhamento e operação da Saga de ordens de serviço (Fase 4)
 - name: Veículos
   description: Gestão de veículos
 - name: Área do cliente
@@ -338,6 +340,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PartResponseDto"
+      security:
+      - bearerAuth: []
+  /admin/sagas/{id}:
+    get:
+      tags:
+      - Saga
+      summary: Estado e log de passos de uma Saga
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SagaViewDto"
+      security:
+      - bearerAuth: []
+  /admin/sagas/{id}/retry-compensation:
+    post:
+      tags:
+      - Saga
+      summary: Refazer a compensação parada
+      description: "Só em COMPENSATION_PENDING (ex.: estorno recusado por falta de\
+        \ saldo). Reenvia a compensação do topo da pilha."
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SagaViewDto"
       security:
       - bearerAuth: []
   /admin/services:
@@ -767,6 +811,31 @@ paths:
                 $ref: "#/components/schemas/WorkOrderResponseDto"
       security:
       - bearerAuth: []
+  /admin/work-orders/{id}/history:
+    get:
+      tags:
+      - Ordens de Serviço
+      summary: Histórico de status da OS
+      description: "Todas as transições, da abertura ao estado atual, com origem (USER,\
+        \ SAGA, SYSTEM), motivo, responsável e correlationId."
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          format: int64
+          type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusHistoryEntryDto"
+      security:
+      - bearerAuth: []
   /admin/work-orders/{id}/parts:
     post:
       tags:
@@ -842,6 +911,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WorkOrderResponseDto"
+      security:
+      - bearerAuth: []
+  /admin/work-orders/{id}/saga:
+    get:
+      tags:
+      - Ordens de Serviço
+      summary: Saga mais recente da OS
+      description: "Estado da Saga, compensações pendentes e o log de passos (fluxo\
+        \ orquestrado da Fase 4)."
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          format: int64
+          type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SagaViewDto"
       security:
       - bearerAuth: []
   /admin/work-orders/{id}/send-for-approval:
@@ -1072,6 +1164,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WorkOrderResponseDto"
+      security:
+      - bearerAuth: []
+  /me/work-orders/{id}/history:
+    get:
+      tags:
+      - Área do cliente
+      summary: Histórico de status de uma OS do cliente
+      description: 404 (e não 403) se a OS pertencer a outro cliente. Não expõe o
+        nome do funcionário.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          format: int64
+          type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusHistoryEntryDto"
       security:
       - bearerAuth: []
   /public/work-orders/{orderNumber}/approve:
@@ -1389,6 +1506,37 @@ components:
           $ref: "#/components/schemas/OffsetDateTime"
         deliveredAt:
           $ref: "#/components/schemas/OffsetDateTime"
+    SagaViewDto:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        workOrderId:
+          format: int64
+          type: integer
+        state:
+          type: string
+        pendingCompensations:
+          type: array
+          items:
+            type: string
+        budgetId:
+          type: string
+        paymentId:
+          type: string
+        paymentAttempts:
+          format: int32
+          type: integer
+        deadlineAt:
+          $ref: "#/components/schemas/OffsetDateTime"
+        failureReason:
+          type: string
+        createdAt:
+          $ref: "#/components/schemas/OffsetDateTime"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Step"
     ServiceItemRequestDto:
       required:
       - name
@@ -1430,6 +1578,44 @@ components:
           type: boolean
         createdAt:
           $ref: "#/components/schemas/OffsetDateTime"
+    StatusHistoryEntryDto:
+      type: object
+      properties:
+        fromStatus:
+          type: string
+        toStatus:
+          type: string
+        toStatusLabel:
+          type: string
+        source:
+          type: string
+        reason:
+          type: string
+        actor:
+          type: string
+        correlationId:
+          type: string
+        occurredAt:
+          $ref: "#/components/schemas/OffsetDateTime"
+    Step:
+      type: object
+      properties:
+        step:
+          type: string
+        messageId:
+          $ref: "#/components/schemas/UUID"
+        outcome:
+          type: string
+        stateAfter:
+          type: string
+        detail:
+          type: string
+        occurredAt:
+          $ref: "#/components/schemas/OffsetDateTime"
+    UUID:
+      format: uuid
+      pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+      type: string
     VehicleRequestDto:
       required:
       - licensePlate
@@ -1611,6 +1797,8 @@ components:
       - RECEIVED
       - IN_DIAGNOSIS
       - AWAITING_APPROVAL
+      - AWAITING_PAYMENT
+      - AWAITING_EXECUTION
       - IN_EXECUTION
       - FINISHED
       - DELIVERED
