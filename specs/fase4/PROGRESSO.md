@@ -275,3 +275,14 @@ Academy (S3), chave/endpoint de `prod`, specs 10–12.
   promocao: auth-lambda #21, infra-database #7. `APP_SAGA_ENABLED=true` definido em `producao`.
 - Promocao de app e infra-k8s: branch a partir de `main` com a arvore da `homolog` (`git read-tree -u --reset origin/homolog`),
   depois de mergear #56 e infra-k8s #16. Billing/Execution: PR direto `homolog` -> `main`.
+
+### Sessao 16c (2026-12-07) - producao validada e destruida
+
+- **Validado em `prod`:** E2E com a Stripe (Saga `COMPLETED`), orcamento recusado, falha na execucao com estorno (colecao Postman),
+  traces dos 3 servicos e um trace atravessando a fila (OS -> Execution), dashboard da Saga com dados.
+- **Ambiente destruido** (auth-lambda -> infra-database -> infra-k8s); varredura sem orfaos (ficam os 4 `stripe_*` no SSM e o bucket do state).
+- **Licoes:** `DB_PASSWORD` do Billing deve ser igual ao do `infra-database` (`scripts/db-password-hml.ps1 -Ambiente producao`);
+  a licenca do New Relic tem 40 caracteres (32 = chave errada); o `apply` do auth-lambda e pulado se a infra nao esta de pe
+  (rodar de novo); a ruleset dos repos de infra nao pode exigir `quality`.
+- **Para o video:** subir de novo por `docs/SUBIR-PROD.md` (secrets "uma vez so" ja gravados); amostragem de prod fica em 20% (decisao do usuario).
+- **Nao validado:** alertas disparados de proposito, HPA sob carga, rollback automatico.
