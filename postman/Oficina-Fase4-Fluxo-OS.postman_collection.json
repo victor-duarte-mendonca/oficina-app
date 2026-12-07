@@ -1,0 +1,1176 @@
+{
+  "info": {
+    "name": "Oficina — Fluxo completo da OS (Fase 4)",
+    "description": "OS, Billing e Execution pelo API Gateway. Preencha gatewayUrl e adminPass (não faça commit da senha). Rode uma pasta por vez, depois da pasta 0, no Runner: as esperas repetem a requisição. Com o Pix da Stripe é preciso autorizar o pagamento no link que aparece no console.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": ""
+    },
+    {
+      "key": "adminUser",
+      "value": "admin"
+    },
+    {
+      "key": "adminPass",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Login",
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUser}}\",\n  \"password\": \"{{adminPass}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Caminho feliz",
+      "item": [
+        {
+          "name": "1. Cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "for (const n of [10, 11]) { const r = (d.reduce((s, v, i) => s + v * (n - i), 0) * 10) % 11; d.push(r === 10 ? 0 : r); }",
+                  "pm.collectionVariables.set('cpf', d.join(''));",
+                  "pm.collectionVariables.set('plate', 'EZE' + Math.floor(1000 + Math.random() * 9000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('clientId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Saga\",\n  \"cpfCnpj\": \"{{cpf}}\",\n  \"clientType\": \"PF\",\n  \"email\": \"demo.saga@example.com\",\n  \"phone\": \"11999998888\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1. Veículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('vehicleId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"licensePlate\": \"{{plate}}\",\n  \"brand\": \"Volkswagen\",\n  \"model\": \"Golf\",\n  \"productionYear\": 2021,\n  \"clientId\": {{clientId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "1. Serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('serviceId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/services",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Troca de óleo {{plate}}\",\n  \"description\": \"demo\",\n  \"basePrice\": 180,\n  \"estimatedDurationMinutes\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "1. Abrir OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('workOrderId', pm.response.json().id);",
+                  "pm.collectionVariables.set('orderNumber', pm.response.json().orderNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/work-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientCpfCnpj\": \"{{cpf}}\",\n  \"vehicleId\": {{vehicleId}},\n  \"notes\": \"Demo da Saga\",\n  \"services\": [\n    {\n      \"serviceItemId\": {{serviceId}},\n      \"notes\": \"demo\"\n    }\n  ],\n  \"parts\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "1. Iniciar diagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/start-diagnosis"
+          }
+        },
+        {
+          "name": "1. Enviar para aprovação (inicia a Saga)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/send-for-approval"
+          }
+        },
+        {
+          "name": "1. Aguardar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'AWAITING_APPROVAL');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em AWAITING_APPROVAL', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
+          }
+        },
+        {
+          "name": "1. Consultar orçamento (Billing)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "1. Aprovar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}/approve"
+          }
+        },
+        {
+          "name": "1. Aguardar Pix",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && ((pm.response.json().payments || []).some(p => p.ticketUrl));",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Pix criado', () => pm.expect(ok).to.be.true); }",
+                  "const p = (pm.response.json().payments || []).find(x => x.ticketUrl);",
+                  "if (p) { pm.collectionVariables.set('paymentId', p.paymentId); console.log('Autorize o Pix em: ' + p.ticketUrl); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "1. Aguardar pagamento APPROVED (autorize o Pix no link do console)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && ((pm.response.json().payments || []).some(p => p.status === 'APPROVED'));",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Pagamento aprovado', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "1. Aguardar tarefa na Execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (true);",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Tarefa recebida', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}"
+          }
+        },
+        {
+          "name": "1. Iniciar execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "1. Concluir execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}/finish",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"summary\": \"Serviço concluído\"\n}"
+            }
+          }
+        },
+        {
+          "name": "1. Aguardar Saga COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'COMPLETED');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em COMPLETED', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
+          }
+        },
+        {
+          "name": "1. Histórico da OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Compensação - orçamento recusado",
+      "item": [
+        {
+          "name": "2. Cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "for (const n of [10, 11]) { const r = (d.reduce((s, v, i) => s + v * (n - i), 0) * 10) % 11; d.push(r === 10 ? 0 : r); }",
+                  "pm.collectionVariables.set('cpf', d.join(''));",
+                  "pm.collectionVariables.set('plate', 'EZE' + Math.floor(1000 + Math.random() * 9000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('clientId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Saga\",\n  \"cpfCnpj\": \"{{cpf}}\",\n  \"clientType\": \"PF\",\n  \"email\": \"demo.saga@example.com\",\n  \"phone\": \"11999998888\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Veículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('vehicleId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"licensePlate\": \"{{plate}}\",\n  \"brand\": \"Volkswagen\",\n  \"model\": \"Golf\",\n  \"productionYear\": 2021,\n  \"clientId\": {{clientId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('serviceId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/services",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Troca de óleo {{plate}}\",\n  \"description\": \"demo\",\n  \"basePrice\": 180,\n  \"estimatedDurationMinutes\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Abrir OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('workOrderId', pm.response.json().id);",
+                  "pm.collectionVariables.set('orderNumber', pm.response.json().orderNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/work-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientCpfCnpj\": \"{{cpf}}\",\n  \"vehicleId\": {{vehicleId}},\n  \"notes\": \"Demo da Saga\",\n  \"services\": [\n    {\n      \"serviceItemId\": {{serviceId}},\n      \"notes\": \"demo\"\n    }\n  ],\n  \"parts\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Iniciar diagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/start-diagnosis"
+          }
+        },
+        {
+          "name": "2. Enviar para aprovação (inicia a Saga)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/send-for-approval"
+          }
+        },
+        {
+          "name": "2. Aguardar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'AWAITING_APPROVAL');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em AWAITING_APPROVAL', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
+          }
+        },
+        {
+          "name": "2. Consultar orçamento (Billing)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "2. Recusar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}/reject"
+          }
+        },
+        {
+          "name": "2. Aguardar OS cancelada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().status === 'CANCELLED');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('OS cancelada', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}"
+          }
+        },
+        {
+          "name": "2. Histórico da OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Compensação - falha na execução com estorno",
+      "item": [
+        {
+          "name": "3. Cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "for (const n of [10, 11]) { const r = (d.reduce((s, v, i) => s + v * (n - i), 0) * 10) % 11; d.push(r === 10 ? 0 : r); }",
+                  "pm.collectionVariables.set('cpf', d.join(''));",
+                  "pm.collectionVariables.set('plate', 'EZE' + Math.floor(1000 + Math.random() * 9000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('clientId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/clients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Saga\",\n  \"cpfCnpj\": \"{{cpf}}\",\n  \"clientType\": \"PF\",\n  \"email\": \"demo.saga@example.com\",\n  \"phone\": \"11999998888\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Veículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('vehicleId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"licensePlate\": \"{{plate}}\",\n  \"brand\": \"Volkswagen\",\n  \"model\": \"Golf\",\n  \"productionYear\": 2021,\n  \"clientId\": {{clientId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Serviço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('serviceId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/services",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Troca de óleo {{plate}}\",\n  \"description\": \"demo\",\n  \"basePrice\": 180,\n  \"estimatedDurationMinutes\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Abrir OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('workOrderId', pm.response.json().id);",
+                  "pm.collectionVariables.set('orderNumber', pm.response.json().orderNumber);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/work-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientCpfCnpj\": \"{{cpf}}\",\n  \"vehicleId\": {{vehicleId}},\n  \"notes\": \"Demo da Saga\",\n  \"services\": [\n    {\n      \"serviceItemId\": {{serviceId}},\n      \"notes\": \"demo\"\n    }\n  ],\n  \"parts\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Iniciar diagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/start-diagnosis"
+          }
+        },
+        {
+          "name": "3. Enviar para aprovação (inicia a Saga)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/send-for-approval"
+          }
+        },
+        {
+          "name": "3. Aguardar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().state === 'AWAITING_APPROVAL');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Saga em AWAITING_APPROVAL', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/saga"
+          }
+        },
+        {
+          "name": "3. Consultar orçamento (Billing)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "3. Aprovar orçamento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}/approve"
+          }
+        },
+        {
+          "name": "3. Aguardar Pix",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && ((pm.response.json().payments || []).some(p => p.ticketUrl));",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Pix criado', () => pm.expect(ok).to.be.true); }",
+                  "const p = (pm.response.json().payments || []).find(x => x.ticketUrl);",
+                  "if (p) { pm.collectionVariables.set('paymentId', p.paymentId); console.log('Autorize o Pix em: ' + p.ticketUrl); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "3. Aguardar pagamento APPROVED (autorize o Pix no link do console)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && ((pm.response.json().payments || []).some(p => p.status === 'APPROVED'));",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Pagamento aprovado', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "3. Aguardar tarefa na Execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (true);",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Tarefa recebida', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}"
+          }
+        },
+        {
+          "name": "3. Iniciar execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "3. Falhar execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gatewayUrl}}/admin/executions/{{workOrderId}}/fail",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Peça indisponível\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Aguardar estorno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && ((pm.response.json().payments || []).some(p => p.status === 'REFUNDED'));",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('Pagamento estornado', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/budgets/{{orderNumber}}"
+          }
+        },
+        {
+          "name": "3. Aguardar OS cancelada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);",
+                  "const tries = Number(pm.collectionVariables.get('tries') || 0);",
+                  "const ok = pm.response.code === 200 && (pm.response.json().status === 'CANCELLED');",
+                  "if (!ok && tries < 30) { pm.collectionVariables.set('tries', tries + 1); setTimeout(() => {}, 3000); pm.execution.setNextRequest(pm.info.requestName); }",
+                  "else { pm.collectionVariables.unset('tries'); pm.test('OS cancelada', () => pm.expect(ok).to.be.true); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}"
+          }
+        },
+        {
+          "name": "3. Histórico da OS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/admin/work-orders/{{workOrderId}}/history"
+          }
+        }
+      ]
+    }
+  ]
+}

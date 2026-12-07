@@ -1,6 +1,6 @@
 # ADR 0020 — Mensageria assíncrona com SQS FIFO e DLQ
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Origem:** [`specs/fase4/00-visao-geral.md`](../../specs/fase4/00-visao-geral.md) §2 (R4, R14)
 - **Relação:** substitui parcialmente o [ADR 0008](0008-comunicacao-sincrona-rest.md) (que valia para a Fase 3)
 
