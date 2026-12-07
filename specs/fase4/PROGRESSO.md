@@ -268,3 +268,10 @@ Academy (S3), chave/endpoint de `prod`, specs 10–12.
 - **Usuario:** secret `NEW_RELIC_LICENSE_KEY` em billing e execution; `soat-architecture` nos 2 repositorios novos.
 - **Falta:** validar na AWS (traces, NRQL, alertas, colecao Postman), promover `homolog` -> `main`, roteiro do video e texto do PDF.
 - Cortado (spec 00 secao 8): dashboards extras, gauges de outbox/saga travada; ArchUnit nao feito.
+
+### Sessao 16b (2026-12-07) - preparacao de producao
+
+- PRs: app #56, billing #14, execution #7 (ArchUnit, checksum do Secret, roteiro, texto do PDF, `docs/SUBIR-PROD.md`);
+  promocao: auth-lambda #21, infra-database #7. `APP_SAGA_ENABLED=true` definido em `producao`.
+- Promocao de app e infra-k8s: branch a partir de `main` com a arvore da `homolog` (`git read-tree -u --reset origin/homolog`),
+  depois de mergear #56 e infra-k8s #16. Billing/Execution: PR direto `homolog` -> `main`.
