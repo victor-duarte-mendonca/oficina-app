@@ -46,6 +46,9 @@ spec:
         # implemente a política, a telemetria simplesmente não sairia do pod.
         - protocol: TCP
           port: 443
+        # OTLP/gRPC para o New Relic
+        - protocol: TCP
+          port: 4317
     # IMDS (credenciais do LabRole) para o SQS da Saga (Fase 4). Só este pod de serviço alcança o IMDS;
     # o hop_limit=2 da EC2 deixaria qualquer pod chegar lá, então o default-deny-egress abaixo fecha o resto.
     - to:
