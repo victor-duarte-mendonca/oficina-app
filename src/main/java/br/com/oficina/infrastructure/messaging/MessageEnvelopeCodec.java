@@ -74,7 +74,11 @@ public class MessageEnvelopeCodec {
 
     private Map<String, Object> parse(String body) {
         try {
-            return mapper.readValue(body, JSON_OBJECT);
+            Map<String, Object> envelope = mapper.readValue(body, JSON_OBJECT);
+            if (envelope == null) {
+                throw new InvalidMessageException("Mensagem vazia (JSON null)");
+            }
+            return envelope;
         } catch (JsonProcessingException e) {
             throw new InvalidMessageException("Mensagem não é um JSON válido: " + e.getOriginalMessage());
         }
