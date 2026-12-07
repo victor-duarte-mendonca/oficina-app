@@ -37,7 +37,8 @@ class SagaReplyConsumerTest {
     @Mock HandleSagaMessageUseCase handler;
 
     private SagaReplyConsumer consumer() {
-        return new SagaReplyConsumer(transport, new MessageEnvelopeCodec(new ObjectMapper()), handler);
+        return new SagaReplyConsumer(transport, new MessageEnvelopeCodec(new ObjectMapper()), handler,
+            new MessageTracing(io.opentelemetry.api.OpenTelemetry.noop().getTracer("test"), new ObjectMapper()));
     }
 
     @Test
